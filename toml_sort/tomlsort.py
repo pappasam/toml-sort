@@ -279,6 +279,9 @@ class TomlSort:
 
         self._filter_container_comments(document)
         self._sort_container(document, ())
+        # Sorting can move a blank line above an attached comment, which the
+        # next run would drop, so filter again to keep the output stable.
+        self._filter_container_comments(document)
         document.format(
             options=tomlrt.FormatOptions(
                 indent=self.format_config.spaces_indent_inline_array,
