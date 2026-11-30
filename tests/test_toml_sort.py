@@ -210,3 +210,20 @@ def test_override_patterns_are_case_sensitive(
         assert sort_output == unsorted
     else:
         assert sort_output == "[servers.beta]\na = 2\nz = 1\n"
+
+
+@pytest.mark.parametrize(
+    "unsorted",
+    [
+        "[a]\n# about b\nb = 2\n\na = 1\n",
+        "[a]\n# about c\nc = 3\na = 1\n\nb = 2\n",
+    ],
+)
+def test_sorted_output_is_stable_when_sorting_moves_a_blank_line(
+    unsorted: str,
+) -> None:
+    """Sorting an already sorted document does not change it."""
+    sort_output = TomlSort(unsorted).sorted()
+
+    assert "\n\n#" not in sort_output
+    assert TomlSort(sort_output).sorted() == sort_output
