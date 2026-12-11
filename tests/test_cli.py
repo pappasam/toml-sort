@@ -78,6 +78,23 @@ def test_invalid_configuration_encoding_reports_filename(
     assert result.stdout == ""
 
 
+@pytest.mark.parametrize("sort_first", ["[1]", '["good", false]'])
+def test_sort_first_rejects_non_string_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sort_first: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("pyproject.toml").write_text(
+        f"[tool.tomlsort]\nsort_first = {sort_first}\n", encoding="UTF-8"
+    )
+    result = capture(["toml-sort"], stdin="key = 1\n")
+
+    assert result.returncode == 1
+    assert result.stderr == (
+        "Value of tool.tomlsort.sort_first should be a list of strings.\n"
+    )
+    assert result.stdout == ""
+
+
 class SubprocessReturn(NamedTuple):
     """Organize the return results when of running a cli subprocess."""
 
