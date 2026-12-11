@@ -111,7 +111,11 @@ def parse_config(tomlsort_section: Mapping[str, Any]) -> Dict[str, Any]:
     validate_and_copy(config, clean_config, "trailing_comma_inline_array", bool)
     validate_and_copy(config, clean_config, "sort_first", list)
     if "sort_first" in clean_config:
-        clean_config["sort_first"] = ",".join(clean_config["sort_first"])
+        sort_first = clean_config["sort_first"]
+        if not all(isinstance(key, str) for key in sort_first):
+            printerr("Value of tool.tomlsort.sort_first should be a list of strings.")
+            sys.exit(1)
+        clean_config["sort_first"] = ",".join(sort_first)
 
     if config:
         printerr(f"Unexpected configuration values: {config}")
