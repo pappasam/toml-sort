@@ -24,9 +24,20 @@ This library sorts TOML files, providing the following features:
 
 I wrote this library/application because I couldn't find any "good" sorting utilities for TOML files. Now, I use this as part of my daily workflow. Hopefully it helps you too!
 
-## Command line usage
+## Python library usage
 
-This project can be used as either a command line utility or a Python library. Read the docs for an overview of its library capabilities. For command line usage, see below:
+`TomlSort.sorted()` returns the sorted TOML as a string:
+
+```python
+from toml_sort import TomlSort
+
+source = "[z]\nvalue = 1\n\n[a]\nvalue = 2\n"
+print(TomlSort(source).sorted(), end="")
+```
+
+For options, see the [`TomlSort` API and configuration classes](toml_sort/tomlsort.py).
+
+## Command line usage
 
 ```console
 $ toml-sort --help
