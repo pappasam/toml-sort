@@ -130,6 +130,11 @@ check = true
 ignore_case = true
 ```
 
+The block above lists supported settings; it is not a set of defaults.
+With `check = true`, toml-sort reports files that would change without
+rewriting them, even when `in_place = true`. Omit `check` or set it to
+`false` to allow formatting.
+
 ### Configuration Overrides
 
 The `pyproject.toml` configuration file also supports configuration overrides, which are not available as command-line arguments. These overrides allow for fine-grained control of sort options for particular keys.
