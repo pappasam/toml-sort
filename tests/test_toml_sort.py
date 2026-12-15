@@ -182,6 +182,50 @@ def test_tomlsort(
 
 
 @pytest.mark.parametrize(
+    "unsorted,expected",
+    [
+        # Standalone comment between the last element and "]" (#118).
+        (
+            "a = [\n  # before\n  1, # beside\n  # trailing\n]\n",
+            "a = [\n  1\n]\n",
+        ),
+        # Comment-only empty array (#118).
+        ("a = [\n  # only comment\n]\n", "a = [\n]\n"),
+        # Nested array's closing block.
+        ("a = [[1,\n  # inner trailing\n], 2]\n", "a = [[\n  1\n], 2]\n"),
+        # Inline tables have the same closing-block gap.
+        ("a = { b = 1,\n  # trailing\n}\n", "a = {\n  b = 1\n}\n"),
+        ("a = {\n  # only comment\n}\n", "a = {\n}\n"),
+    ],
+)
+def test_no_comments_removes_closing_block_comments(
+    unsorted: str, expected: str
+) -> None:
+    """--no-comments also removes comments before a closing bracket."""
+    comment_config = CommentConfiguration(
+        header=False, footer=False, block=False, inline=False
+    )
+    sort_output = TomlSort(unsorted, comment_config=comment_config).sorted()
+    assert sort_output == expected
+    assert TomlSort(sort_output, comment_config=comment_config).sorted() == expected
+
+
+def test_no_block_comments_keeps_inline_but_removes_closing_block() -> None:
+    """Closing standalone comments count as block, not inline, comments."""
+    unsorted = "a = [\n  # before\n  1, # beside\n  # trailing\n]\n"
+    sort_output = TomlSort(
+        unsorted, comment_config=CommentConfiguration(block=False)
+    ).sorted()
+    assert sort_output == "a = [\n  1  # beside\n]\n"
+
+
+def test_closing_block_comments_preserved_by_default() -> None:
+    """Without comment removal, closing-block comments are kept."""
+    unsorted = "a = [\n  1,\n  # trailing\n]\n"
+    assert TomlSort(unsorted).sorted() == "a = [\n  1\n  # trailing\n]\n"
+
+
+@pytest.mark.parametrize(
     "pattern,matches",
     [
         ("servers.beta", True),
