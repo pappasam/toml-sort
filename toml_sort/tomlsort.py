@@ -24,6 +24,49 @@ def _drop_orphans(block: tuple[str | None, ...]) -> tuple[str | None, ...]:
     return block[index:]
 
 
+def _clear_array_closing_block(array: tomlrt.Array) -> None:
+    """Remove standalone comments before an array's closing bracket.
+
+    tomlrt's public comment views are keyed by item, so comments after
+    the last item (or in an otherwise empty array) have no item to
+    attach to and are invisible to ``leading_block``. Appending a
+    temporary item materialises that closing block as the temporary
+    item's leading block, where it can be cleared through the public
+    view; removing the temporary item restores the original items.
+    """
+    if not array.multiline:
+        return
+    array.append(0)
+    try:
+        index = len(array) - 1
+        block = array.leading_block.get(index, ())
+        if any(comment is not None for comment in block):
+            del array.leading_block[index]
+    finally:
+        array.pop()
+
+
+def _clear_inline_table_closing_block(table: tomlrt.Table) -> None:
+    """Remove standalone comments before an inline table's closing brace.
+
+    Like arrays, an inline table's closing block has no entry to attach
+    to in tomlrt's public comment views, so a temporary entry is used
+    to materialise it as that entry's leading block before clearing it.
+    """
+    if not table.multiline:
+        return
+    key = "__toml_sort_sentinel__"
+    while key in table:
+        key += "_"
+    table[key] = 0
+    try:
+        block = table.leading_block.get(key, ())
+        if any(comment is not None for comment in block):
+            del table.leading_block[key]
+    finally:
+        del table[key]
+
+
 @dataclass
 class CommentConfiguration:
     """Configures how TomlSort handles comments."""
@@ -220,6 +263,8 @@ class TomlSort:
                     container.leading_block[key] = attached
         else:
             container.leading_block.clear()
+            if isinstance(container, tomlrt.Table) and container.is_inline:
+                _clear_inline_table_closing_block(container)
 
         if isinstance(container, tomlrt.Table) and not container.is_inline:
             if self.comment_config.block:
@@ -245,6 +290,7 @@ class TomlSort:
                     array.leading_block[index] = attached
         else:
             array.leading_block.clear()
+            _clear_array_closing_block(array)
         for value in array:
             self._filter_value_comments(value)
 
