@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 from typing import Callable, List, NamedTuple, Optional
 from unittest import mock
@@ -464,3 +465,45 @@ def test_parse_sort_first(arg, expected_first, expected_overrides):
     first, overrides = parse_sort_first(arg, {})
     assert first == expected_first
     assert overrides == expected_overrides
+
+
+@pytest.mark.parametrize(
+    "pattern", ["tool.tox.*", "tool.to?.env_list", "tool.[xt]ox.env_list"]
+)
+def test_sorting_config_preserves_glob_precedence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pattern: str
+) -> None:
+    """Sorting pyproject.toml must not change which override wins."""
+    monkeypatch.chdir(tmp_path)
+    config = Path("pyproject.toml")
+    config.write_text(
+        '[tool.tox]\nenv_list = ["z", "a"]\n'
+        f'[tool.tomlsort.overrides."{pattern}"]\ninline_arrays = false\n'
+        '[tool.tomlsort.overrides."*"]\ninline_arrays = true\n',
+        encoding="UTF-8",
+    )
+
+    cli.cli(["--in-place", config.name])
+    first = config.read_text(encoding="UTF-8")
+    assert 'env_list = ["z", "a"]' in first
+
+    cli.cli(["--in-place", config.name])
+    assert config.read_text(encoding="UTF-8") == first
+
+
+def test_explicit_order_for_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Explicit priority wins, leaving other glob patterns in declaration order."""
+    monkeypatch.chdir(tmp_path)
+    config = Path("pyproject.toml")
+    config.write_text(
+        '[tool.tomlsort.overrides."tool.*"]\ninline_arrays = false\n'
+        '[tool.tomlsort.overrides."*"]\ninline_arrays = true\n'
+        '[tool.tomlsort.overrides."z*"]\ninline_arrays = false\n',
+        encoding="UTF-8",
+    )
+
+    cli.cli(["--sort-first", "tool.tomlsort.overrides.z*", "--in-place", config.name])
+    data = tomllib.loads(config.read_text(encoding="UTF-8"))
+    assert list(data["tool"]["tomlsort"]["overrides"]) == ["z*", "tool.*", "*"]

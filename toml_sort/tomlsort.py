@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 import tomlrt
@@ -165,6 +165,14 @@ class TomlSort:
             self._sort_value(value, path + (key,))
 
         config = self.sort_config(path)
+        # The first matching glob wins. Keep declaration order after any
+        # explicit sort-first keys so a second run uses the same rules.
+        if (
+            path == ("tool", "tomlsort", "overrides")
+            and sum(any(c in key for c in "*?[") for key in container) > 1
+        ):
+            config = replace(config, first=[*config.first, *container])
+
         if isinstance(container, tomlrt.Table) and container.is_inline:
             if config.inline_tables:
                 container.sort(key=lambda name: self._key_order(name, config))
