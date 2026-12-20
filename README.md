@@ -171,6 +171,21 @@ overrides."servers.beta".table_keys = false
 overrides."servers.*".table_keys = false
 ```
 
+An override matches the full dotted path of the value being sorted. An exact table path such as `tool.tomlsort` does not apply to arrays below it. When sorting `pyproject.toml` itself, match the array key or a glob matching its path to keep the order of the `sort_first` and override `first` lists:
+
+```toml
+[tool.tomlsort]
+sort_inline_arrays = true
+sort_first = ["project", "build-system"]
+overrides."tool.tomlsort.sort_first".inline_arrays = false
+overrides."tool.tomlsort.overrides.*.first".inline_arrays = false
+
+[tool.tomlsort.overrides."project"]
+first = ["name", "version", "authors"]
+```
+
+Other inline arrays still use the global sorting setting.
+
 ## Comments
 
 Due to the free form nature of comments, it is hard to include them in a sort in a generic way that will work for everyone. `toml-sort` deals with four different types of comments. They are all enabled by default, but can be disabled using CLI switches, in which case comments of that type will be removed from the output.
