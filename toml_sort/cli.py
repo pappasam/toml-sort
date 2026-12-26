@@ -53,13 +53,20 @@ def write_file(path: str, content: str) -> None:
 
 
 def validate_and_copy(
-    data: Dict[str, Any], target: Dict[str, Any], key: str, type_: Type[Any]
+    data: Dict[str, Any],
+    target: Dict[str, Any],
+    key: str,
+    type_: Type[Any],
+    minimum: Optional[int] = None,
 ) -> None:
     """Validate a configuration key."""
     if key not in data:
         return
     if not isinstance(data[key], type_):
         printerr(f"Value of tool.tomlsort.{key} should be of type {type_}.")
+        sys.exit(1)
+    if minimum is not None and data[key] < minimum:
+        printerr(f"Value of tool.tomlsort.{key} should be at least {minimum}.")
         sys.exit(1)
     target[key] = data.pop(key)
 
@@ -106,8 +113,8 @@ def parse_config(tomlsort_section: Mapping[str, Any]) -> Dict[str, Any]:
     validate_and_copy(config, clean_config, "sort_inline_tables", bool)
     validate_and_copy(config, clean_config, "sort_inline_arrays", bool)
     validate_and_copy(config, clean_config, "sort_table_keys", bool)
-    validate_and_copy(config, clean_config, "spaces_before_inline_comment", int)
-    validate_and_copy(config, clean_config, "spaces_indent_inline_array", int)
+    validate_and_copy(config, clean_config, "spaces_before_inline_comment", int, 0)
+    validate_and_copy(config, clean_config, "spaces_indent_inline_array", int, 0)
     validate_and_copy(config, clean_config, "trailing_comma_inline_array", bool)
     validate_and_copy(config, clean_config, "sort_first", list)
     if "sort_first" in clean_config:
