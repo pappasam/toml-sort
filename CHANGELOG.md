@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Match override patterns case-sensitively on every platform, including Windows,
   consistently with TOML keys
   ([#110](https://github.com/pappasam/toml-sort/pull/110)).
+- Report an error instead of crashing with a traceback when
+  `spaces_before_inline_comment` or `spaces_indent_inline_array` is negative
+  in the `pyproject.toml` configuration.
 
 ## 0.25.0
 

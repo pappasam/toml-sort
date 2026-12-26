@@ -343,7 +343,13 @@ def test_load_config_file(toml, expected):
 
 
 @pytest.mark.parametrize(
-    "toml", ["[tool.tomlsort]\nunknown=2", "[tool.tomlsort]\nall=42"]
+    "toml",
+    [
+        "[tool.tomlsort]\nunknown=2",
+        "[tool.tomlsort]\nall=42",
+        "[tool.tomlsort]\nspaces_before_inline_comment=-1",
+        "[tool.tomlsort]\nspaces_indent_inline_array=-2",
+    ],
 )
 def test_load_config_file_invalid(toml):
     """Test error if pyproject.toml is not valid."""
