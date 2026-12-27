@@ -132,6 +132,15 @@ def parse_config_overrides(
 
     overrides = {}
     for path, settings in override_settings.items():
+        if "sort_inline_arrays" in settings:
+            if "inline_arrays" in settings:
+                printerr(
+                    f'Configuration override "{path}" cannot set both '
+                    "inline_arrays and sort_inline_arrays"
+                )
+                sys.exit(1)
+            settings["inline_arrays"] = settings.pop("sort_inline_arrays")
+
         if not settings.keys() <= settings_definition.keys():
             unknown_settings = settings.keys() - settings_definition.keys()
             printerr("Unexpected configuration override settings:")

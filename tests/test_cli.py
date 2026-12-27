@@ -444,6 +444,43 @@ def test_load_config_overrides_fail(toml):
             cli.parse_config_overrides(section)
 
 
+@pytest.mark.parametrize("option", ["inline_arrays", "sort_inline_arrays"])
+@pytest.mark.parametrize("enabled", [False, True])
+def test_inline_array_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, option: str, enabled: bool
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("pyproject.toml").write_text(
+        "[tool.tomlsort]\n"
+        f"sort_inline_arrays = {str(not enabled).lower()}\n"
+        '[tool.tomlsort.overrides."example.selected"]\n'
+        f"{option} = {str(enabled).lower()}\n",
+        encoding="UTF-8",
+    )
+    result = capture(
+        ["toml-sort"], stdin="[example]\nother = [2, 1]\nselected = [2, 1]\n"
+    )
+    assert result.returncode == 0, result.stderr
+    selected, other = ("[1, 2]", "[2, 1]") if enabled else ("[2, 1]", "[1, 2]")
+    assert result.stdout == f"[example]\nother = {other}\nselected = {selected}\n"
+
+
+def test_inline_array_override_rejects_both_spellings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("pyproject.toml").write_text(
+        '[tool.tomlsort.overrides."example.selected"]\n'
+        "inline_arrays = true\nsort_inline_arrays = false\n",
+        encoding="UTF-8",
+    )
+    result = capture(["toml-sort"], stdin="[example]\nselected = [2, 1]\n")
+    assert result.returncode == 1
+    assert '"example.selected"' in result.stderr
+    assert "cannot set both inline_arrays and sort_inline_arrays" in result.stderr
+    assert not result.stdout
+
+
 @pytest.mark.parametrize(
     "arg,expected_first,expected_overrides",
     [
