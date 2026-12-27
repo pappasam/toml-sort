@@ -146,6 +146,18 @@ inline_arrays = true
 
 In the example configuration, `path.to.key` is the key to match. Keys are matched using the [Python fnmatchcase function](https://docs.python.org/3/library/fnmatch.html#fnmatch.fnmatchcase), so glob-style wildcards are supported. Like TOML keys, patterns are case-sensitive on every platform.
 
+In an override, `sort_inline_arrays` is an alias for `inline_arrays`. Use one
+spelling per override. For example, to sort arrays by default while preserving
+the order of `tool.tox.env_list`, use:
+
+```toml
+[tool.tomlsort]
+sort_inline_arrays = true
+
+[tool.tomlsort.overrides."tool.tox.env_list"]
+sort_inline_arrays = false
+```
+
 For instance, to disable sorting the table in the following TOML file:
 
 ```toml
