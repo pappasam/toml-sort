@@ -125,19 +125,40 @@ def parse_config_overrides(
 ) -> Dict[str, SortOverrideConfiguration]:
     """Parse the tool.tomlsort.overrides section of the config."""
     fields = dataclasses.fields(SortOverrideConfiguration)
-    settings_definition = {field.name: field.type for field in fields}
-    override_settings = tomlsort_section.get_table(
-        "overrides", Table.inline()
-    ).to_dict()
+    settings_names = {field.name for field in fields}
+    overrides_table = tomlsort_section.get("overrides")
+    if overrides_table is None:
+        return {}
+    if not isinstance(overrides_table, Table):
+        printerr("Value of tool.tomlsort.overrides should be a table.")
+        sys.exit(1)
 
     overrides = {}
-    for path, settings in override_settings.items():
-        if not settings.keys() <= settings_definition.keys():
-            unknown_settings = settings.keys() - settings_definition.keys()
+    for path, settings in overrides_table.to_dict().items():
+        setting_path = f'tool.tomlsort.overrides."{path}"'
+        if not isinstance(settings, dict):
+            printerr(f"Value of {setting_path} should be a table.")
+            sys.exit(1)
+
+        unknown_settings = settings.keys() - settings_names
+        if unknown_settings:
             printerr("Unexpected configuration override settings:")
             for unknown_setting in unknown_settings:
                 printerr(f'  "{path}".{unknown_setting}')
             sys.exit(1)
+
+        for key, value in settings.items():
+            if key == "first":
+                valid = isinstance(value, list) and all(
+                    isinstance(item, str) for item in value
+                )
+                expected = "a list of strings"
+            else:
+                valid = isinstance(value, bool)
+                expected = "a boolean"
+            if not valid:
+                printerr(f"Value of {setting_path}.{key} should be {expected}.")
+                sys.exit(1)
 
         overrides[path] = SortOverrideConfiguration(**settings)
 

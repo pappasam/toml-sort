@@ -78,6 +78,40 @@ def test_invalid_configuration_encoding_reports_filename(
     assert result.stdout == ""
 
 
+@pytest.mark.parametrize(
+    "config,message",
+    [
+        (
+            "[tool.tomlsort]\noverrides = false\n",
+            "Value of tool.tomlsort.overrides should be a table.",
+        ),
+        (
+            "[tool.tomlsort.overrides]\nsample = false\n",
+            'Value of tool.tomlsort.overrides."sample" should be a table.',
+        ),
+        (
+            '[tool.tomlsort.overrides.sample]\ninline_arrays = "false"\n',
+            'Value of tool.tomlsort.overrides."sample".inline_arrays should be a boolean.',
+        ),
+        (
+            '[tool.tomlsort.overrides.sample]\nfirst = [1, "keep"]\n',
+            'Value of tool.tomlsort.overrides."sample".first should be a list of strings.',
+        ),
+    ],
+)
+def test_invalid_override_value(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: str, message: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("pyproject.toml").write_text(config, encoding="UTF-8")
+
+    result = capture(["toml-sort"], stdin='sample = ["z", "a"]\n')
+
+    assert result.returncode == 1
+    assert result.stderr == message + "\n"
+    assert result.stdout == ""
+
+
 class SubprocessReturn(NamedTuple):
     """Organize the return results when of running a cli subprocess."""
 
