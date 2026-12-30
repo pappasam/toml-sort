@@ -277,10 +277,9 @@ class TomlSort:
         if not self.comment_config.footer:
             document.epilogue = ()
 
-        self._filter_container_comments(document)
         self._sort_container(document, ())
-        # Sorting can move a blank line above an attached comment, which the
-        # next run would drop, so filter again to keep the output stable.
+        # Filter after sorting, which can move a blank line above an attached
+        # comment that the next run would otherwise drop.
         self._filter_container_comments(document)
         document.format(
             options=tomlrt.FormatOptions(
